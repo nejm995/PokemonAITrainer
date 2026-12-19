@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pokemon AI Trainer</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #30363d;
+    --accent: #00e5ff;
+    --gold: #ffd700;
+    --green: #3fb950;
+    --red: #f85149;
+    --text: #e6edf3;
+    --muted: #8b949e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px;
+    padding-bottom: 40px;
+    user-select: none;
+  }
+  header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: center; }
+  .title { font-weight: 800; font-size: 19px; color: var(--accent); letter-spacing: 0.5px; }
+  .badge {
+    background: rgba(255,215,0,0.15);
+    color: var(--gold);
+    border: 1px solid rgba(255,215,0,0.4);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .xp-wrap { margin-top: 10px; }
+  .xp-label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .xp-bar { height: 8px; background: #21262d; border-radius: 99px; overflow: hidden; }
+  .xp-fill { height: 100%; background: linear-gradient(90deg, #00e5ff, #3fb950); width: 0%; transition: width 0.3s; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px 6px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 13px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .tab.active {
+    background: rgba(0,229,255,0.12);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .section-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; color: var(--gold); }
+  .muted { color: var(--muted); font-size: 13px; line-height: 1.4; }
+
+  select, button {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #21262d;
+    color: var(--text);
+    font-size: 15px;
+    margin-top: 8px;
+    cursor: pointer;
+  }
+  button.primary {
+    background: linear-gradient(135deg, #00e5ff, #0077ff);
+    color: #001018;
+    font-weight: 800;
+    border: none;
+  }
+  button.good { background: var(--green); color: #04140a; font-weight: 800; border: none; }
+  button.bad { background: var(--red); color: #fff; font-weight: 800; border: none; }
+
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .opt-btn {
+    margin-top: 0;
+    padding: 12px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    border-radius: 12px;
+    background: #21262d;
+    border: 1px solid var(--border);
+  }
+  .opt-btn.correct { background: rgba(63,185,80,0.25); border-color: var(--green); color: var(--green); }
+  .opt-btn.wrong { background: rgba(248,81,73,0.25); border-color: var(--red); color: var(--red); }
+
+  .result-box {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #1c2128;
+    border-left: 4px solid var(--accent);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .poke-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #21262d; }
+  .poke-emoji { font-size: 26px; }
+  .type-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #30363d;
+    color: var(--accent);
+    margin-right: 4px;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="title">⚡ Pokémon AI Trainer</div>
+    <div class="badge" id="levelBadge">Lv. 1</div>
+  </div>
+  <div class="xp-wrap">
+    <div class="xp-label"><span id="xpText">0 / 100 XP</span><span id="streakText">Seria: 0 🔥</span></div>
+    <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('quiz')">🤖 Quiz AI</div>
+  <div class="tab" onclick="switchTab('battle')">⚔️ Arena</div>
+  <div class="tab" onclick="switchTab('team')">🏆 Drużyna</div>
+</div>
+
+<div id="tab-quiz">
+  <div class="card">
+    <div class="section-title">Pytanie od Trenera AI</div>
+    <div id="questionText" class="muted" style="font-size:15px; color:var(--text); margin-bottom:6px;">Ładowanie...</div>
+    <div id="questionSub" class="muted"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div id="quizFeedback" class="result-box hidden"></div>
+    <button class="primary" id="nextQuestionBtn" onclick="nextQuestion()">Następne pytanie ➡️</button>
+  </div>
+</div>
+
+<div id="tab-battle" class="hidden">
+  <div class="card">
+    <div class="section-title">Symulator Typów i Mocy</div>
+    <label class="muted">Twój Pokémon:</label>
+    <select id="myPoke" onchange="simulateBattle()"></select>
+    <label class="muted" style="display:block; margin-top:10px;">Przeciwnik AI:</label>
+    <select id="enemyPoke" onchange="simulateBattle()"></select>
+    <div id="battleResult" class="result-box"></div>
+    <button class="primary" onclick="addToTeam()">➕ Dodaj mojego do drużyny</button>
+  </div>
+</div>
+
+<div id="tab-team" class="hidden">
+  <div class="card">
+    <div class="section-title">Twoja Drużyna (zapisana lokalnie)</div>
+    <div id="teamList"></div>
+    <button class="bad" style="margin-top:12px;" onclick="clearTeam()">🗑️ Wyczyść drużynę</button>
+  </div>
+</div>
+
+<script>
+const TYPE_CHART = {
+  Fire: { Grass: 2, Ice: 2, Bug: 2, Steel: 2, Water: 0.5, Fire: 0.5, Rock: 0.5, Dragon: 0.5 },
+  Water: { Fire: 2, Ground: 2, Rock: 2, Water: 0.5, Grass: 0.5, Dragon: 0.5 },
+  Grass: { Water: 2, Ground: 2, Rock: 2, Fire: 0.5, Grass: 0.5, Poison: 0.5, Flying: 0.5, Bug: 0.5, Dragon: 0.5, Steel: 0.5 },
+  Electric: { Water: 2, Flying: 2, Electric: 0.5, Grass: 0.5, Dragon: 0.5, Ground: 0 },
+  Ice: { Grass: 2, Ground: 2, Flying: 2, Dragon: 2, Fire: 0.5, Water: 0.5, Ice: 0.5, Steel: 0.5 },
+  Fighting: { Normal: 2, Ice: 2, Rock: 2, Dark: 2, Steel: 2, Poison: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Fairy: 0.5 },
+  Poison: { Grass: 2, Fairy: 2, Poison: 0.5, Ground: 0.5, Rock: 0.5, Ghost: 0.5, Steel: 0 },
+  Ground: { Fire: 2, Electric: 2, Poison: 2, Rock: 2, Steel: 2, Grass: 0.5, Bug: 0.5, Flying: 0 },
+  Flying: { Grass: 2, Fighting: 2, Bug: 2, Electric: 0.5, Rock: 0.5, Steel: 0.5 },
+  Psychic: { Fighting: 2, Poison: 2, Psychic: 0.5, Steel: 0.5, Dark: 0 },
+  Bug: { Grass: 2, Psychic: 2, Dark: 2, Fire: 0.5, Fighting: 0.5, Poison: 0.5, Flying: 0.5, Ghost: 0.5, Steel: 0.5, Fairy: 0.5 },
+  Rock: { Fire: 2, Ice: 2, Flying: 2, Bug: 2, Fighting: 0.5, Ground: 0.5, Steel: 0.5 },
+  Ghost: { Psychic: 2, Ghost: 2, Dark: 0.5, Normal: 0 },
+  Dragon: { Dragon: 2, Steel: 0.5, Fairy: 0 },
+  Dark: { Psychic: 2, Ghost: 2, Fighting: 0.5, Dark: 0.5, Fairy: 0.5 },
+  Steel: { Ice: 2, Rock: 2, Fairy: 2, Fire: 0.5, Water: 0.5, Electric: 0.5, Steel: 0.5 },
+  Fairy: { Fighting: 2, Dragon: 2, Dark: 2, Fire: 0.5, Poison: 0.5, Steel: 0.5 }
+};
+
+const POKEMON = [
+  { name: "Pikachu", emoji: "⚡", types: ["Electric"], atk: 55, hp: 35 },
+  { name: "Charizard", emoji: "🔥", types: ["Fire", "Flying"], atk: 84, hp: 78 },
+  { name: "Blastoise", emoji: "💧", types: ["Water"], atk: 83, hp: 79 },
+  { name: "Venusaur", emoji: "🌿", types: ["Grass", "Poison"], atk: 82, hp: 80 },
+  { name: "Gengar", emoji: "👻", types: ["Ghost", "Poison"], atk: 65, hp: 60 },
+  { name: "Dragonite", emoji: "🐉", types: ["Dragon", "Flying"], atk: 134, hp: 91 },
+  { name: "Lucario", emoji: "🥊", types: ["Fighting", "Steel"], atk: 110, hp: 70 },
+  { name: "Snorlax", emoji: "😴", types: ["Normal"], atk: 110, hp: 160 },
+  { name: "Mewtwo", emoji: "🧬", types: ["Psychic"], atk: 150, hp: 106 },
+  { name: "Gardevoir", emoji: "✨", types: ["Psychic", "Fairy"], atk: 65, hp: 68 },
+  { name: "Tyranitar", emoji: "🪨", types: ["Rock", "Dark"], atk: 134, hp: 100 },
+  { name: "Infernape", emoji: "🐒", types: ["Fire", "Fighting"], atk: 104, hp: 76 }
+];
+
+const TYPES = Object.keys(TYPE_CHART);
+
+let state = JSON.parse(localStorage.getItem("pokemon_ai_state") || '{"xp":0,"streak":0,"team":[]}');
+let currentQ = null;
+let answered = false;
+
+function saveState() {
+  localStorage.setItem("pokemon_ai_state", JSON.stringify(state));
+  renderHeader();
+}
+
+function renderHeader() {
+  const level = Math.floor(state.xp / 100) + 1;
+  const xpInLevel = state.xp % 100;
+  document.getElementById("levelBadge").textContent = "Lv. " + level;
+  document.getElementById("xpText").textContent = xpInLevel + " / 100 XP";
+  document.getElementById("streakText").textContent = "Seria: " + state.streak + " 🔥";
+  document.getElementById("xpFill").style.width = xpInLevel + "%";
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach((t, i) => {
+    t.classList.toggle("active", ["quiz","battle","team"][i] === name);
+  });
+  ["quiz","battle","team"].forEach(n => {
+    document.getElementById("tab-" + n).classList.toggle("hidden", n !== name);
+  });
+  if (name === "team") renderTeam();
+  if (name === "battle") simulateBattle();
+}
+
+function getEffectiveness(attackerType, defenderTypes) {
+  let mult = 1;
+  defenderTypes.forEach(dt => {
+    const chart = TYPE_CHART[attackerType] || {};
+    if (chart[dt] !== undefined) mult *= chart[dt];
+  });
+  return mult;
+}
+
+function nextQuestion() {
+  answered = false;
+  document.getElementById("quizFeedback").classList.add("hidden");
+  document.getElementById("nextQuestionBtn").classList.add("hidden");
+
+  const mode = Math.random() < 0.55 ? "type" : "best";
+  let atk, defType, defPoke, mult;
+  if (mode === "type") {
+    atk = TYPES[Math.floor(Math.random() * TYPES.length)];
+    defType = TYPES[Math.floor(Math.random() * TYPES.length)];
+    mult = getEffectiveness(atk, [defType]);
+    const correct = mult === 2 ? "2x (Skuteczny)" : mult === 0.5 ? "0.5x (Słaby)" : mult === 0 ? "0x (Brak efektu)" : "1x (Neutralny)";
+    const opts = ["2x (Skuteczny)", "0.5x (Słaby)", "1x (Neutralny)", "0x (Brak efektu)"];
+    currentQ = { text: `Jak skuteczny jest atak typu ${atk} przeciw typowi ${defType}?`, sub: "Mnożnik obrażeń AI", correct, opts };
+  } else {
+    atk = TYPES[Math.floor(Math.random() * TYPES.length)];
+    defPoke = POKEMON[Math.floor(Math.random() * POKEMON.length)];
+    mult = getEffectiveness(atk, defPoke.types);
+    const correct = mult === 2 ? "2x (Skuteczny)" : mult === 0.5 ? "0.5x (Słaby)" : mult === 0 ? "0x (Brak efektu)" : "1x (Neutralny)";
+    const opts = ["2x (Skuteczny)", "0.5x (Słaby)", "1x (Neutralny)", "0x (Brak efektu)"];
+    currentQ = { text: `Atak typu ${atk} na ${defPoke.emoji} ${defPoke.name} (${defPoke.types.join("/")})?`, sub: "Analiza typów AI", correct, opts };
+  }
+
+  document.getElementById("questionText").textContent = currentQ.text;
+  document.getElementById("questionSub").textContent = currentQ.sub;
+
+  const box = document.getElementById("optionsContainer");
+  box.innerHTML = "";
+  currentQ.opts.forEach(opt => {
+    const b = document.createElement("button");
+    b.className = "opt-btn";
+    b.textContent = opt;
+    b.onclick = () => answerQuestion(b, opt);
+    box.appendChild(b);
+  });
+}
+
+function answerQuestion(btn, chosen) {
+  if (answered) return;
+  answered = true;
+  const fb = document.getElementById("quizFeedback");
+  fb.classList.remove("hidden");
+  document.querySelectorAll(".opt-btn").forEach(b => {
+    if (b.textContent === currentQ.correct) b.classList.add("correct");
+    else if (b === btn && chosen !== currentQ.correct) b.classList.add("wrong");
+  });
+
+  if (chosen === currentQ.correct) {
+    const gain = 20 + Math.min(state.streak * 5, 30);
+    state.xp += gain;
+    state.streak += 1;
+    fb.innerHTML = `✅ <b>Doskonała odpowiedź!</b> +${gain} XP (Seria: ${state.streak})`;
+  } else {
+    state.streak = 0;
+    fb.innerHTML = `❌ <b>Niepoprawnie.</b> Poprawna odpowiedź: <b>${currentQ.correct}</b>`;
+  }
+  saveState();
+  document.getElementById("nextQuestionBtn").classList.remove("hidden");
+}
+
+function populateSelects() {
+  const my = document.getElementById("myPoke");
+  const en = document.getElementById("enemyPoke");
+  POKEMON.forEach((p, idx) => {
+    my.innerHTML += `<option value="${idx}">${p.emoji} ${p.name} (${p.types.join("/")})</option>`;
+    en.innerHTML += `<option value="${idx}">${p.emoji} ${p.name} (${p.types.join("/")})</option>`;
+  });
+  my.value = 1;
+  en.value = 2;
+}
+
+function simulateBattle() {
+  const a = POKEMON[document.getElementById("myPoke").value];
+  const b = POKEMON[document.getElementById("enemyPoke").value];
+  if (!a || !b) return;
+
+  const multA = getEffectiveness(a.types[0], b.types);
+  const multB = getEffectiveness(b.types[0], a.types);
+  const scoreA = Math.round(a.atk * multA * (a.hp / 100));
+  const scoreB = Math.round(b.atk * multB * (b.hp / 100));
+
+  let verdict = scoreA >= scoreB ? `🏆 Wygrywa ${a.emoji} ${a.name}!` : `💀 Wygrywa AI: ${b.emoji} ${b.name}!`;
+  document.getElementById("battleResult").innerHTML =
+    `<b>${a.emoji} ${a.name}</b> kontra <b>${b.emoji} ${b.name}</b><br>` +
+    `Mnożnik typu ${a.types[0]} → ${b.types.join("/")}: <b>${multA}x</b><br>` +
+    `Szacowana siła: <b>${scoreA}</b> vs <b>${scoreB}</b><br><br>` +
+    `<b>${verdict}</b>`;
+}
+
+function addToTeam() {
+  const a = POKEMON[document.getElementById("myPoke").value];
+  if (!a) return;
+  if (state.team.length >= 6) state.team.shift();
+  state.team.push(a.name);
+  saveState();
+  switchTab("team");
+}
+
+function renderTeam() {
+  const list = document.getElementById("teamList");
+  if (state.team.length === 0) {
+    list.innerHTML = `<div class="muted">Brak Pokémonów w drużynie. Dodaj je w zakładce Arena.</div>`;
+    return;
+  }
+  list.innerHTML = "";
+  state.team.forEach(name => {
+    const p = POKEMON.find(x => x.name === name);
+    if (!p) return;
+    const row = document.createElement("div");
+    row.className = "poke-row";
+    row.innerHTML = `<div class="poke-emoji">${p.emoji}</div><div><b>${p.name}</b><div>${p.types.map(t => `<span class="type-pill">${t}</span>`).join("")}</div></div>`;
+    list.appendChild(row);
+  });
+}
+
+function clearTeam() {
+  state.team = [];
+  saveState();
+  renderTeam();
+}
+
+renderHeader();
+populateSelects();
+nextQuestion();
+simulateBattle();
+</script>
+</body>
+</html>
